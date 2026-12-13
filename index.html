@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dino Math Battle</title>
+<meta name="claude:search" content="Dino Math Battle is a first grade math game. Pick a baby dino buddy and beat ten dinosaur bosses, ending with T. rex, by solving three addition or subtraction problems each. Count eggs, fish, bones and meat, ask for a clue, or tap Teach me for a step by step lesson read aloud. Colorful cartoon style for touch or mouse.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dino Math">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Andika:wght@400;700&display=swap" media="print" onload="this.media='all'">
+<style>
+:root{color-scheme:light;--ink:#1b1410;--paper:#fff3d9;--go:#ffcf33;--panel:#17443b;--a:#ffd9a0;--b:#a9dcf5;--c:#e0c4f7;--bad:#e8472b;--good:#62d13b}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0f3a32;color:var(--paper);font:400 18px/1.35 'Lilita One','Arial Rounded MT Bold','Arial Black',sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+[hidden]{display:none!important}
+canvas,svg{display:block}
+h1,h2,p{margin:0;font-weight:400}
+.read{font-family:Andika,'Trebuchet MS',system-ui,sans-serif;font-weight:700}
+button{font:inherit;color:var(--ink);background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:8px 18px;min-height:48px;cursor:pointer;box-shadow:0 5px 0 var(--ink);touch-action:manipulation}
+button:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+button:focus-visible{outline:4px solid #fff;outline-offset:2px}
+.go,button[aria-pressed=true]{background:var(--go)}
+.screen{position:fixed;inset:0;overflow:auto}
+
+#title{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:14px;padding:3vh 16px;text-align:center}
+#scene{position:fixed;inset:0;width:100%;height:100%}
+#title>:not(canvas){position:relative}
+h1{font-size:clamp(46px,10vw,112px);line-height:.9;color:var(--go);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:0 6px 0 var(--ink);transform:rotate(-2deg)}
+h1 small{display:block;font-size:max(18px,.26em);line-height:1.6;color:var(--paper);-webkit-text-stroke:0;text-shadow:0 3px 0 var(--ink)}
+.dock{background:#0f3a32ee;border:4px solid var(--ink);border-radius:22px;padding:14px;width:min(820px,100%);display:flex;flex-direction:column;gap:12px;align-items:center}
+.dock h2{font-size:22px}
+#buds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:100%}
+#buds button{padding:4px;display:flex;flex-direction:column;align-items:center}
+#buds canvas{width:100%;aspect-ratio:13/9;max-height:17vh;object-fit:contain}
+.row{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+#play{font-size:30px;padding:8px 54px}
+
+#map{background:#17443b;padding:12px 16px 24px}
+#map>*{max-width:1180px;margin-inline:auto}
+.bar{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.bar button{flex:none}
+.bar h2{flex:1;font-size:clamp(22px,4vw,34px);color:var(--go);text-align:center;line-height:1.05}
+#cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.card{position:relative;padding:0;overflow:hidden;display:flex;flex-direction:column;text-align:center}
+.card canvas{width:100%;aspect-ratio:13/9;background:#ffe0a3}
+.card.next{background:var(--go)}.card.next canvas{background:#fff3d9}
+.card:disabled{cursor:default;background:#9db3a5}.card:disabled canvas{background:#7f9a8b}
+.card b{font-weight:400;width:100%;font-size:clamp(14px,1.55vw,19px);line-height:1.1;padding:8px 4px 2px}
+.card i{width:100%;font:700 14px/1.2 Andika,'Trebuchet MS',sans-serif;padding:0 4px 8px}
+.card u{position:absolute;left:6px;top:6px;min-width:34px;height:34px;border-radius:17px;background:var(--ink);color:var(--paper);text-decoration:none;display:grid;place-items:center;font-size:18px}
+.card.won u{background:#2f8f3a}
+
+#battle{display:grid;grid-template:minmax(0,38fr) minmax(0,62fr)/minmax(0,1fr);overflow:hidden}
+#stage{position:relative;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%}
+#hud{position:absolute;inset:8px 10px auto;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+#hud button{min-height:44px;padding:4px 12px;font-size:16px;flex:none}
+#foe{background:#1b1410d9;border-radius:14px;padding:6px 12px 8px;text-align:center;width:min(56%,360px)}
+#foe span{display:block;font-size:clamp(15px,2.4vw,22px);line-height:1.15}
+#hp{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:4px}
+#hp i{height:16px;border-radius:6px;background:var(--good)}#hp i.x{background:#5a4038}
+#big{position:absolute;inset:26% 8px auto;text-align:center;font-size:clamp(30px,6.5vw,68px);line-height:1;color:var(--go);-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;pointer-events:none}
+#panel{background:var(--panel);border-top:5px solid var(--ink);padding:8px 14px max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;align-items:center}
+#panel>*{width:100%;max-width:980px}
+#top{display:flex;gap:10px;align-items:center}
+#top button{flex:none;width:52px;padding:8px}
+#story{flex:1;font-size:clamp(17px,2.5vw,25px);line-height:1.2;min-height:2.4em;display:flex;align-items:center}
+#eq{text-align:center;font-size:clamp(34px,6.4vh,58px);line-height:1.05;white-space:nowrap}
+#eq em{font-style:normal;display:inline-block;min-width:1.35em;padding:0 .15em;border-radius:12px;border:3px dashed var(--go);color:var(--go)}
+#eq em.ok{background:var(--go);color:var(--ink);border-style:solid}
+#tray{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:10px}
+#tray.col{flex-direction:column;gap:4px}
+#tray>b{font-weight:400;font-size:30px;line-height:1}
+.fr{display:grid;gap:4px;flex:none;padding:5px;border-radius:14px;background:#0003}
+.it{position:relative;width:var(--s);height:var(--s);min-height:0;padding:calc(var(--s)*.1);border-radius:calc(var(--s)*.2);border-width:2px;box-shadow:none;background:var(--a)}
+.it:active:not(:disabled){transform:scale(.92);box-shadow:none}
+.it.b{background:var(--b)}.it.c{background:var(--c)}
+.it svg{width:100%;height:100%}
+.it.hole{background:#fff2;border-style:dashed;border-color:var(--go)}
+.it.pad{background:#0003;border-color:#0006}
+.it.gone{background:#0004}.it.gone svg{opacity:.22}
+.it.gone::after{content:'';position:absolute;inset:8%;background:linear-gradient(45deg,transparent 45%,var(--bad) 45% 55%,transparent 55%),linear-gradient(-45deg,transparent 45%,var(--bad) 45% 55%,transparent 55%)}
+.it b{position:absolute;right:-4px;bottom:-4px;min-width:calc(var(--s)*.5);height:calc(var(--s)*.5);border-radius:99px;background:var(--ink);color:#fff;font-weight:400;font-size:calc(var(--s)*.36);line-height:calc(var(--s)*.5);text-align:center;z-index:1}
+.it.pop{animation:pop .3s}@keyframes pop{50%{transform:scale(1.25)}}
+#line{width:100%;height:100%;max-height:170px}
+#line text{font:400 20px 'Lilita One','Arial Black',sans-serif;fill:var(--paper);text-anchor:middle}
+#tip{text-align:center;font-size:clamp(15px,2vw,18px);line-height:28px;color:#ffe9a8;min-height:28px}
+#tip button{min-height:0;padding:0 12px;font-size:15px;line-height:24px;box-shadow:none;margin-left:8px}
+#ans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#ans button{font-size:clamp(28px,5vh,42px);line-height:1;padding:6px;min-height:clamp(50px,8.5vh,76px)}
+#ans button:disabled{opacity:.4;text-decoration:line-through;cursor:default}
+#ans button.ok{background:var(--good)}
+#ans.ask button:not(:disabled){animation:ask .7s infinite alternate}@keyframes ask{to{background:var(--go)}}
+#aid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+#aid button{display:flex;gap:8px;align-items:center;justify-content:center;font-size:20px;padding:4px 8px}
+#aid svg{width:28px;height:28px;flex:none}
+#bteach{background:#7fd3f7}
+
+#win{z-index:20;background:#0f1a17c9;display:flex;padding:12px}
+.box{margin:auto;background:var(--panel);border:4px solid var(--go);border-radius:22px;padding:18px 24px;display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center;width:min(680px,100%)}
+.box h2{font-size:clamp(28px,5.4vw,48px);line-height:1;color:var(--go)}
+#wpic{width:min(360px,66vw);max-height:36vh;object-fit:contain}
+#wfact{background:var(--paper);color:var(--ink);border-radius:14px;padding:10px 16px;font-size:19px}
+#wall{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:100%}
+#wall canvas{width:100%;background:var(--paper);border-radius:10px}
+@media(min-width:701px) and (min-height:600px){.card canvas{aspect-ratio:1;object-fit:contain;object-position:50% 70%}}
+@media(max-width:700px){
+#cards{grid-template-columns:1fr 1fr;gap:12px}.card b{font-size:16px}
+#buds{gap:6px}#buds button{font-size:16px}.bar button{padding:6px 12px;font-size:16px}
+#battle{grid-template-rows:minmax(0,34fr) minmax(0,66fr)}#panel{padding-inline:10px}#hud button{padding:4px 9px;font-size:14px}}
+@media(max-height:560px) and (orientation:landscape){
+#battle{grid-template:minmax(0,1fr)/minmax(0,38fr) minmax(0,62fr)}
+#panel{border-top:0;border-left:5px solid var(--ink);padding:5px 10px;gap:3px}
+#foe{width:auto;flex:1;padding:5px 6px}#foe span{font-size:13px}#hud{inset-inline:6px;gap:5px}#hud button{padding:4px 7px;font-size:13px}
+#story{font-size:16px;min-height:2.3em}#eq{font-size:28px}#top button{min-height:42px;width:46px;padding:5px}
+#ans button{min-height:44px;font-size:26px;padding:2px}#aid button{min-height:44px;font-size:17px;padding:2px}#tip{font-size:14px;line-height:24px;min-height:24px}#tip button{line-height:20px}
+#title{padding:6px 12px;gap:6px}h1{font-size:40px}h1 small,.dock h2{display:none}.dock{padding:8px;gap:8px}#play{font-size:22px;min-height:44px}#buds canvas{max-height:20vh}
+#wpic{max-height:26vh}.box{padding:10px 16px;gap:8px}#wfact{font-size:16px;padding:6px 12px}}
+@media(prefers-reduced-motion:reduce){.it.pop,#ans.ask button{animation:none!important}#ans.ask button:not(:disabled){background:var(--go)}}
+</style>
+</head>
+<body>
+<section class="screen" id="title">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <h1>Dino Math Battle<small>Solve 3 problems. Beat the boss!</small></h1>
+  <div class="dock">
+    <h2>Pick your buddy</h2>
+    <div id="buds"></div>
+    <div class="row"><span>Numbers up to</span><button data-cap="10">10</button><button data-cap="20">20</button><button class="snd"></button></div>
+    <button class="go" id="play">Play</button>
+  </div>
+</section>
+
+<section class="screen" id="map" hidden>
+  <div class="bar"><button id="mback">Back</button><h2 id="mhead"></h2><button class="snd"></button></div>
+  <div id="cards"></div>
+</section>
+
+<section class="screen" id="battle" hidden>
+  <div id="stage"><canvas id="cv" aria-hidden="true"></canvas>
+    <div id="hud"><button id="bquit">Dinos</button><div id="foe"><span id="fname"></span><div id="hp" role="img"></div></div><button class="snd"></button></div>
+    <div id="big" aria-live="polite"></div>
+  </div>
+  <div id="panel">
+    <div id="top"><button id="bsay" aria-label="Read it to me"><svg viewBox="0 0 30 30"><path d="M3 11h6l8-7v22l-8-7H3z" fill="#1b1410"/><path d="M21 10q4 5 0 10M24 6q7 9 0 18" fill="none" stroke="#1b1410" stroke-width="3" stroke-linecap="round"/></svg></button><p id="story" class="read" aria-live="polite"></p></div>
+    <p id="eq"></p>
+    <div id="tray"></div>
+    <p id="tip" class="read"></p>
+    <div id="ans"></div>
+    <div id="aid"><button id="bclue"><svg viewBox="0 0 30 30" fill="none" stroke="#1b1410" stroke-width="3.4" stroke-linecap="round"><circle cx="12" cy="12" r="8.5" fill="#fff"/><path d="M19 19l8 8"/></svg><span>Clue</span></button>
+    <button id="bteach"><svg viewBox="0 0 30 30" fill="#fff" stroke="#1b1410" stroke-width="2.6" stroke-linejoin="round"><path d="M15 7Q9 3 2 5v19q7-2 13 2 6-4 13-2V5q-7-2-13 2zM15 7v19"/></svg><span>Teach me</span></button></div>
+  </div>
+</section>
+
+<section class="screen" id="win" hidden><div class="box"><h2 id="whead"></h2><canvas id="wpic"></canvas><div id="wall" hidden></div><p id="wfact" class="read"></p><div class="row"><button class="go" id="wnext"></button><button id="wmap">All dinos</button></div></div></section>
+
+<script src="art.js"></script>
+<script src="audio.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
